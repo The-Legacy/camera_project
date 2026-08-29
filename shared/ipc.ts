@@ -7,7 +7,10 @@ import type {
   BirdSighting,
   BirdSpecies,
   DashboardSummary,
+  DriveEntry,
   EditingNote,
+  GoogleDriveCredentialsInput,
+  GoogleDriveStatus,
   ImportResult,
   NewBirdSighting,
   NewTrip,
@@ -22,9 +25,18 @@ export interface PhotoApi {
   list(): Promise<Photo[]>;
   getById(id: number): Promise<Photo | null>;
   importFromFolder(): Promise<ImportResult | null>; // null if user cancelled the folder dialog
+  importFromDrive(fileIds: string[]): Promise<ImportResult>;
   setFavorite(id: number, isFavorite: boolean): Promise<void>;
   setRating(id: number, rating: number): Promise<void>;
   setNotes(id: number, notes: string): Promise<void>;
+}
+
+export interface GoogleDriveApi {
+  getStatus(): Promise<GoogleDriveStatus>;
+  setCredentials(input: GoogleDriveCredentialsInput): Promise<void>;
+  connect(): Promise<GoogleDriveStatus>;
+  disconnect(): Promise<void>;
+  listFolder(folderId?: string): Promise<DriveEntry[]>;
 }
 
 export interface TripApi {
@@ -84,6 +96,7 @@ export interface AppApi {
   editing: EditingApi;
   dashboard: DashboardApi;
   analytics: AnalyticsApi;
+  googleDrive: GoogleDriveApi;
 }
 
 /** Channel names used with ipcMain.handle / ipcRenderer.invoke. */
@@ -91,6 +104,7 @@ export const IPC = {
   photosList: 'photos:list',
   photosGetById: 'photos:getById',
   photosImportFromFolder: 'photos:importFromFolder',
+  photosImportFromDrive: 'photos:importFromDrive',
   photosSetFavorite: 'photos:setFavorite',
   photosSetRating: 'photos:setRating',
   photosSetNotes: 'photos:setNotes',
@@ -125,4 +139,10 @@ export const IPC = {
   dashboardGetSummary: 'dashboard:getSummary',
 
   analyticsGetPhotoStats: 'analytics:getPhotoStats',
+
+  googleDriveGetStatus: 'googleDrive:getStatus',
+  googleDriveSetCredentials: 'googleDrive:setCredentials',
+  googleDriveConnect: 'googleDrive:connect',
+  googleDriveDisconnect: 'googleDrive:disconnect',
+  googleDriveListFolder: 'googleDrive:listFolder',
 } as const;

@@ -32,16 +32,26 @@ export class PhotoImportService {
     private readonly storage: PhotoStorageProvider,
   ) {}
 
-  async importFromFolder(folderPath: string, onProgress?: (processed: number, total: number, filename: string) => void): Promise<ImportResult> {
-    const files = listImageFilesRecursively(folderPath);
+  importFromFolder(
+    folderPath: string,
+    onProgress?: (processed: number, total: number, filename: string) => void,
+  ): Promise<ImportResult> {
+    return this.importSourceIds(listImageFilesRecursively(folderPath), onProgress);
+  }
+
+  /** `sourceIds` are provider-specific: local filesystem paths, or Google Drive file IDs. */
+  async importSourceIds(
+    sourceIds: string[],
+    onProgress?: (processed: number, total: number, filename: string) => void,
+  ): Promise<ImportResult> {
     const result: ImportResult = { imported: 0, skipped: 0, failed: [] };
 
-    for (let i = 0; i < files.length; i++) {
-      const filePath = files[i];
-      onProgress?.(i, files.length, path.basename(filePath));
+    for (let i = 0; i < sourceIds.length; i++) {
+      const sourceId = sourceIds[i];
+      onProgress?.(i, sourceIds.length, path.basename(sourceId));
 
       try {
-        const { storageId, filepath } = await this.storage.importPhoto(filePath);
+        const { storageId, filepath } = await this.storage.importPhoto(sourceId);
 
         if (this.photos.findByStorageId(this.storage.provider, storageId)) {
           result.skipped += 1;
@@ -72,11 +82,11 @@ export class PhotoImportService {
         });
         result.imported += 1;
       } catch (error) {
-        result.failed.push({ filename: path.basename(filePath), reason: error instanceof Error ? error.message : String(error) });
+        result.failed.push({ filename: path.basename(sourceId), reason: error instanceof Error ? error.message : String(error) });
       }
     }
 
-    onProgress?.(files.length, files.length, '');
+    onProgress?.(sourceIds.length, sourceIds.length, '');
     return result;
   }
 }

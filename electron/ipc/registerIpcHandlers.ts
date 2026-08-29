@@ -1,10 +1,11 @@
 import { dialog, ipcMain, type BrowserWindow } from 'electron';
 import { IPC } from '../../shared/ipc';
-import type { NewBirdSighting, NewTrip, TripUpdate } from '../../shared/types';
+import type { GoogleDriveCredentialsInput, NewBirdSighting, NewTrip, TripUpdate } from '../../shared/types';
 import type { AppContainer } from '../container';
+import { listDriveFolder } from '../integrations/driveApi';
 
 export function registerIpcHandlers(container: AppContainer, getWindow: () => BrowserWindow | null): void {
-  const { photos, trips, birds, editing, dashboard, analytics, photoImport } = container;
+  const { photos, trips, birds, editing, dashboard, analytics, photoImport, driveImport, googleDriveAuth } = container;
 
   // Photos
   ipcMain.handle(IPC.photosList, () => photos.list());
@@ -21,6 +22,11 @@ export function registerIpcHandlers(container: AppContainer, getWindow: () => Br
       getWindow()?.webContents.send('photos:importProgress', { processed, total, currentFilename });
     });
   });
+  ipcMain.handle(IPC.photosImportFromDrive, (_e, fileIds: string[]) =>
+    driveImport.importSourceIds(fileIds, (processed, total, currentFilename) => {
+      getWindow()?.webContents.send('photos:importProgress', { processed, total, currentFilename });
+    }),
+  );
   ipcMain.handle(IPC.photosSetFavorite, (_e, id: number, isFavorite: boolean) => photos.setFavorite(id, isFavorite));
   ipcMain.handle(IPC.photosSetRating, (_e, id: number, rating: number) => photos.setRating(id, rating));
   ipcMain.handle(IPC.photosSetNotes, (_e, id: number, notes: string) => photos.setNotes(id, notes));
@@ -60,4 +66,18 @@ export function registerIpcHandlers(container: AppContainer, getWindow: () => Br
 
   // Analytics
   ipcMain.handle(IPC.analyticsGetPhotoStats, () => analytics.getPhotoStats());
+
+  // Google Drive
+  ipcMain.handle(IPC.googleDriveGetStatus, () => googleDriveAuth.getStatus());
+  ipcMain.handle(IPC.googleDriveSetCredentials, (_e, input: GoogleDriveCredentialsInput) =>
+    googleDriveAuth.setCredentials(input),
+  );
+  ipcMain.handle(IPC.googleDriveConnect, async () => {
+    await googleDriveAuth.connect();
+    return googleDriveAuth.getStatus();
+  });
+  ipcMain.handle(IPC.googleDriveDisconnect, () => googleDriveAuth.disconnect());
+  ipcMain.handle(IPC.googleDriveListFolder, (_e, folderId?: string) =>
+    listDriveFolder(googleDriveAuth.getAuthorizedClient(), folderId),
+  );
 }

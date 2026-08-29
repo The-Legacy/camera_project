@@ -136,6 +136,23 @@ export type NewBirdSighting = Pick<
   'speciesId' | 'tripId' | 'date' | 'locationName' | 'latitude' | 'longitude' | 'count' | 'behavior' | 'notes'
 >;
 
+export interface GoogleDriveStatus {
+  credentialsConfigured: boolean;
+  connected: boolean;
+  email: string | null;
+}
+
+export interface GoogleDriveCredentialsInput {
+  clientId: string;
+  clientSecret: string;
+}
+
+export interface DriveEntry {
+  id: string;
+  name: string;
+  isFolder: boolean;
+}
+
 export interface ImportProgress {
   total: number;
   processed: number;

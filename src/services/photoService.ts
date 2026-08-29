@@ -10,6 +10,9 @@ export const photoService = {
   importFromFolder(): Promise<ImportResult | null> {
     return window.api.photos.importFromFolder();
   },
+  importFromDrive(fileIds: string[]): Promise<ImportResult> {
+    return window.api.photos.importFromDrive(fileIds);
+  },
   setFavorite(id: number, isFavorite: boolean): Promise<void> {
     return window.api.photos.setFavorite(id, isFavorite);
   },

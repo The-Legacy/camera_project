@@ -1,13 +1,14 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import { IPC } from '../shared/ipc';
 import type { AppApi } from '../shared/ipc';
-import type { ImportProgress, NewBirdSighting, NewTrip, TripUpdate } from '../shared/types';
+import type { GoogleDriveCredentialsInput, ImportProgress, NewBirdSighting, NewTrip, TripUpdate } from '../shared/types';
 
 const api: AppApi = {
   photos: {
     list: () => ipcRenderer.invoke(IPC.photosList),
     getById: (id) => ipcRenderer.invoke(IPC.photosGetById, id),
     importFromFolder: () => ipcRenderer.invoke(IPC.photosImportFromFolder),
+    importFromDrive: (fileIds) => ipcRenderer.invoke(IPC.photosImportFromDrive, fileIds),
     setFavorite: (id, isFavorite) => ipcRenderer.invoke(IPC.photosSetFavorite, id, isFavorite),
     setRating: (id, rating) => ipcRenderer.invoke(IPC.photosSetRating, id, rating),
     setNotes: (id, notes) => ipcRenderer.invoke(IPC.photosSetNotes, id, notes),
@@ -47,6 +48,13 @@ const api: AppApi = {
   },
   analytics: {
     getPhotoStats: () => ipcRenderer.invoke(IPC.analyticsGetPhotoStats),
+  },
+  googleDrive: {
+    getStatus: () => ipcRenderer.invoke(IPC.googleDriveGetStatus),
+    setCredentials: (input: GoogleDriveCredentialsInput) => ipcRenderer.invoke(IPC.googleDriveSetCredentials, input),
+    connect: () => ipcRenderer.invoke(IPC.googleDriveConnect),
+    disconnect: () => ipcRenderer.invoke(IPC.googleDriveDisconnect),
+    listFolder: (folderId) => ipcRenderer.invoke(IPC.googleDriveListFolder, folderId),
   },
 };
 

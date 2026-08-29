@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { ImportProgress, Photo } from '@shared/types';
 import { toLocalFileUrl } from '@shared/localFileUrl';
 import { EmptyState } from '@/components/EmptyState';
 import { FolderPlusIcon, HeartIcon } from '@/components/icons';
 import { photoService } from '@/services/photoService';
+import { useGoogleDriveStatus } from '@/features/settings/useGoogleDriveStatus';
+import { DriveBrowserModal } from './DriveBrowserModal';
 import { PhotoViewer } from './PhotoViewer';
 import { usePhotos } from './usePhotos';
 
@@ -32,9 +35,11 @@ function PhotoTile({ photo, onClick }: { photo: Photo; onClick: () => void }) {
 
 export function PhotosPage() {
   const { photos, loading, error, refetch, updatePhoto } = usePhotos();
+  const { status: driveStatus } = useGoogleDriveStatus();
   const [importing, setImporting] = useState(false);
   const [progress, setProgress] = useState<ImportProgress | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [showDriveBrowser, setShowDriveBrowser] = useState(false);
 
   useEffect(() => window.importEvents.onProgress(setProgress), []);
 
@@ -52,6 +57,19 @@ export function PhotosPage() {
     }
   };
 
+  const handleImportFromDrive = async (fileIds: string[]) => {
+    setImporting(true);
+    setProgress(null);
+    try {
+      await photoService.importFromDrive(fileIds);
+      setShowDriveBrowser(false);
+      await refetch();
+    } finally {
+      setImporting(false);
+      setProgress(null);
+    }
+  };
+
   const selectedPhoto = photos.find((p) => p.id === selectedId) ?? null;
 
   return (
@@ -63,15 +81,34 @@ export function PhotosPage() {
             {photos.length > 0 ? `${photos.length.toLocaleString()} photos` : 'Import a folder to start your library.'}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={handleImport}
-          disabled={importing}
-          className="bg-accent dark:bg-accent-dark flex shrink-0 items-center gap-2 rounded-lg px-4 py-2.5 text-[13.5px] font-medium text-white disabled:opacity-60"
-        >
-          <FolderPlusIcon width={16} height={16} />
-          {importing ? 'Importing…' : 'Import Photos'}
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          {driveStatus?.connected ? (
+            <button
+              type="button"
+              onClick={() => setShowDriveBrowser(true)}
+              disabled={importing}
+              className="border-border dark:border-border-dark rounded-lg border px-4 py-2.5 text-[13.5px] font-medium disabled:opacity-60"
+            >
+              Import from Drive
+            </button>
+          ) : (
+            <Link
+              to="/settings"
+              className="text-muted dark:text-muted-dark self-center text-[12.5px] no-underline hover:underline"
+            >
+              Connect Google Drive
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={handleImport}
+            disabled={importing}
+            className="bg-accent dark:bg-accent-dark flex items-center gap-2 rounded-lg px-4 py-2.5 text-[13.5px] font-medium text-white disabled:opacity-60"
+          >
+            <FolderPlusIcon width={16} height={16} />
+            {importing ? 'Importing…' : 'Import Photos'}
+          </button>
+        </div>
       </header>
 
       {importing && (
@@ -117,6 +154,10 @@ export function PhotosPage() {
           onClose={() => setSelectedId(null)}
           onUpdate={updatePhoto}
         />
+      )}
+
+      {showDriveBrowser && (
+        <DriveBrowserModal onClose={() => setShowDriveBrowser(false)} onImport={handleImportFromDrive} />
       )}
     </div>
   );

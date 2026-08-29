@@ -9,7 +9,10 @@ import { DashboardService } from './database/dashboardService';
 import { BirdRepository } from './database/repositories/birdRepository';
 import { EditingRepository } from './database/repositories/editingRepository';
 import { PhotoRepository } from './database/repositories/photoRepository';
+import { SettingsRepository } from './database/repositories/settingsRepository';
 import { TripRepository } from './database/repositories/tripRepository';
+import { GoogleDriveAuthService } from './integrations/googleAuth';
+import { GoogleDrivePhotoStorageProvider } from './integrations/GoogleDrivePhotoStorageProvider';
 import { LocalPhotoStorageProvider } from './integrations/LocalPhotoStorageProvider';
 import { PhotoImportService } from './services/photoImportService';
 
@@ -25,10 +28,13 @@ export interface AppContainer {
   trips: TripRepository;
   birds: BirdRepository;
   editing: EditingRepository;
+  settings: SettingsRepository;
   dashboard: DashboardService;
   analytics: AnalyticsService;
   photoImport: PhotoImportService;
+  driveImport: PhotoImportService;
   localStorageProvider: LocalPhotoStorageProvider;
+  googleDriveAuth: GoogleDriveAuthService;
 }
 
 export function createContainer(userDataDir: string): AppContainer {
@@ -40,6 +46,7 @@ export function createContainer(userDataDir: string): AppContainer {
   const trips = new TripRepository(db);
   const birds = new BirdRepository(db);
   const editing = new EditingRepository(db);
+  const settings = new SettingsRepository(db);
   const dashboard = new DashboardService(photos, trips, birds);
   const analytics = new AnalyticsService(db);
 
@@ -47,5 +54,23 @@ export function createContainer(userDataDir: string): AppContainer {
   const localStorageProvider = new LocalPhotoStorageProvider(thumbnailsDir);
   const photoImport = new PhotoImportService(photos, localStorageProvider);
 
-  return { db, photos, trips, birds, editing, dashboard, analytics, photoImport, localStorageProvider };
+  const googleDriveAuth = new GoogleDriveAuthService(settings);
+  const driveCacheDir = path.join(userDataDir, 'googleDriveCache');
+  const driveStorageProvider = new GoogleDrivePhotoStorageProvider(googleDriveAuth, driveCacheDir, thumbnailsDir);
+  const driveImport = new PhotoImportService(photos, driveStorageProvider);
+
+  return {
+    db,
+    photos,
+    trips,
+    birds,
+    editing,
+    settings,
+    dashboard,
+    analytics,
+    photoImport,
+    driveImport,
+    localStorageProvider,
+    googleDriveAuth,
+  };
 }
